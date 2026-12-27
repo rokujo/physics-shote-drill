@@ -13,9 +13,11 @@ import {
   Lightbulb,
 } from "lucide-react";
 import { Header } from "@/components/Header";
+import { PhysicsQuestionDiagram } from "@/components/PhysicsQuestionDiagram";
 import { PhysicsStrategyDiagram } from "@/components/PhysicsStrategyDiagram";
 import { MathText } from "@/components/MathText";
 import { getDiagramForStrategy } from "@/data/diagrams";
+import { getQuestionDiagram } from "@/data/questionDiagrams";
 import { ALL_PROBLEMS } from "@/data/problems";
 import {
   DIFFICULTY_LABEL,
@@ -326,6 +328,10 @@ function DrillContent() {
   }
 
   if (!currentProblem || !activeVariant) return null;
+  const questionDiagram = getQuestionDiagram(
+    currentProblem.id,
+    activeVariant.variant.variantId
+  );
   const diagram = getDiagramForStrategy(currentProblem.id);
   const isBookmarked = progress[currentProblem.id]?.bookmarked ?? false;
   const fieldMeta = FIELD_MAP[currentProblem.field];
@@ -397,6 +403,7 @@ function DrillContent() {
           <div className="text-[15px] leading-[1.85] text-ink">
             <MathText text={activeVariant.variant.question} />
           </div>
+          {questionDiagram && <PhysicsQuestionDiagram spec={questionDiagram} />}
         </section>
 
         {/* 選択肢 */}

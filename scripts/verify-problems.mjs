@@ -272,11 +272,55 @@ if (!DIAGRAM_MAP || typeof DIAGRAM_MAP !== "object") {
   }
 }
 
+// 5. 問題図（解答前・ネタバレなしSVG）マッピング検証
+const qDiagFiles = [
+  ["src/components/question-diagrams/MechQDiagramsA.tsx", "MECH_A_Q_MAP"],
+  ["src/components/question-diagrams/MechQDiagramsB.tsx", "MECH_B_Q_MAP"],
+  ["src/components/question-diagrams/ThermoWaveQDiagrams.tsx", "THERMO_WAVE_Q_MAP"],
+  ["src/components/question-diagrams/EmAtomQDiagrams.tsx", "EM_ATOM_Q_MAP"],
+];
+let qDiagCount = 0;
+const coveredPatterns = new Set();
+for (const [relFile, exportName] of qDiagFiles) {
+  const fullPath = path.join(ROOT, relFile);
+  if (!fs.existsSync(fullPath)) {
+    errors.push(`[QDiagrams] Missing file ${relFile}`);
+    continue;
+  }
+  const src = fs.readFileSync(fullPath, "utf8");
+  const modMatch = src.match(new RegExp(`export const ${exportName}[^=]*=\\s*\\{([\\s\\S]*?)\\n\\};`));
+  if (!modMatch) {
+    errors.push(`[QDiagrams] Missing export ${exportName} in ${relFile}`);
+    continue;
+  }
+  const entryRegex = /"([A-Z]{2}-\d{2}(?:\.v[123])?)":\s*\{\s*group:\s*"([^"]+)",\s*variant:\s*"([^"]+)"/g;
+  let m;
+  while ((m = entryRegex.exec(modMatch[1])) !== null) {
+    qDiagCount += 1;
+    const [, key, , variant] = m;
+    const [pid, vid] = key.split(".");
+    if (!seenIds.has(pid)) {
+      errors.push(`[QDiagrams] Unknown problem ID in ${relFile}: ${key}`);
+    }
+    if (!src.includes(`case "${variant}":`)) {
+      errors.push(`[QDiagrams] Missing case "${variant}": in ${relFile} for ${key}`);
+    }
+    if (vid) {
+      coveredPatterns.add(`${pid}.${vid}`);
+    } else {
+      coveredPatterns.add(`${pid}.v1`);
+      coveredPatterns.add(`${pid}.v2`);
+      coveredPatterns.add(`${pid}.v3`);
+    }
+  }
+}
+
 console.log(`Catalog items:          ${CATALOG_ITEMS.length}`);
 console.log(`Implemented strategies: ${allProblems.length} (expected 100)`);
 console.log(`Total patterns:         ${totalPatterns} (expected 300)`);
 console.log(`By field:               ${JSON.stringify(byField)}`);
-console.log(`SVG diagrams:           ${DIAGRAM_STRATEGY_COUNT ?? 0}`);
+console.log(`SVG diagrams (answer):  ${DIAGRAM_STRATEGY_COUNT ?? 0}`);
+console.log(`SVG diagrams (Q):       ${qDiagCount} (${coveredPatterns.size}/300 patterns covered)`);
 console.log(`KaTeX checks:           ${totalTexExpressions} expressions parsed`);
 
 if (errors.length > 0) {
