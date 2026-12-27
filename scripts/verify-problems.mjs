@@ -71,6 +71,14 @@ function checkMathInText(text, label, errors) {
 const GIVEAWAY_REGEX =
   /(混同|忘れ|誤認|誤記|誤って|間違え|勘違い|思い込|決めつけ|勝手に|無視|省い|省き|無理やり|闇雲|放置|適当|勘で|直感で|てしまう|取り違え|決め打ち|飛ばして|見ずに|考えず|気にせず|確認せず|確かめず|調べず|書かずに|逆にして|符号を落|見落と|根拠なし|使わず|だけで済ませ|瞬殺|一択|圧倒的|見抜き|見抜い|即適用|即答)/;
 
+const SHOTE_QUESTION_REGEX = /(初手|最初の一手|方針|立式|回路式)/;
+
+function checkShoteQuestion(question, label, errors) {
+  if (typeof question !== "string" || !SHOTE_QUESTION_REGEX.test(question)) {
+    errors.push(`[NotShoteQ] ${label}: question does not ask for first step / formulation`);
+  }
+}
+
 function checkChoices(choices, label, errors) {
   let count = 0;
   if (!Array.isArray(choices) || choices.length !== 4) {
@@ -82,6 +90,7 @@ function checkChoices(choices, label, errors) {
     errors.push(`[Choices] ${label} must have exactly 1 correct choice, got ${correctCount}`);
   }
   const choiceIds = new Set();
+  let totalLen = 0;
   for (const c of choices) {
     if (choiceIds.has(c.id)) errors.push(`[Choices] ${label} duplicate choice id ${c.id}`);
     choiceIds.add(c.id);
@@ -89,12 +98,21 @@ function checkChoices(choices, label, errors) {
       const m = c.text.match(GIVEAWAY_REGEX);
       errors.push(`[Giveaway] ${label}.choice.${c.id}: matched "${m[0]}" in "${c.text}"`);
     }
+    if (typeof c.text === "string") {
+      totalLen += c.text.length;
+      if (c.text.includes("$$")) {
+        errors.push(`[BlockMathInChoice] ${label}.choice.${c.id}: contains "$$" display math`);
+      }
+    }
     if (typeof c.trapReason !== "string" || c.trapReason.trim().length === 0) {
       errors.push(`[EmptyReason] ${label}.choice.${c.id}.trapReason is empty`);
     }
     checkNoBold(c.text, `${label}.choice.${c.id}.text`, errors);
     count += checkMathInText(c.text, `${label}.choice.${c.id}.text`, errors);
     count += checkMathInText(c.trapReason, `${label}.choice.${c.id}.trapReason`, errors);
+  }
+  if (totalLen / 4 < 22) {
+    errors.push(`[ShortChoices] ${label}: avg choice length ${(totalLen / 4).toFixed(1)} < 22 chars (looks like final-answer format)`);
   }
   return count;
 }
@@ -160,6 +178,7 @@ for (const p of allProblems) {
     if (cat.difficulty !== p.difficulty) errors.push(`[CatalogMatch] ${p.id} difficulty mismatch: ${p.difficulty} vs ${cat.difficulty}`);
   }
   checkNoBold(p.question, `${p.id}.v1.question`, errors);
+  checkShoteQuestion(p.question, `${p.id}.v1`, errors);
   totalTexExpressions += checkChoices(p.choices, `${p.id}.v1`, errors);
   totalTexExpressions += checkMathInText(p.strategyTitle, `${p.id}.strategyTitle`, errors);
   totalTexExpressions += checkMathInText(p.question, `${p.id}.v1.question`, errors);
@@ -215,6 +234,7 @@ for (const p of allProblems) {
     seenVarIds.add(v.variantId);
     totalPatterns += 1;
     checkNoBold(v.question, `${p.id}.${v.variantId}.question`, errors);
+    checkShoteQuestion(v.question, `${p.id}.${v.variantId}`, errors);
     totalTexExpressions += checkChoices(v.choices, `${p.id}.${v.variantId}`, errors);
     totalTexExpressions += checkMathInText(v.question, `${p.id}.${v.variantId}.question`, errors);
     totalTexExpressions += checkMathInText(v.coreExplanation, `${p.id}.${v.variantId}.coreExplanation`, errors);
