@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #fafaf8;
+    color: #1f2328;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* 紙面・ノート風の控えめな罫線カード補助 */
+.note-rule {
+  background-image: linear-gradient(to bottom, transparent 31px, rgba(228, 226, 220, 0.55) 32px);
+  background-size: 100% 32px;
+}
+
+/* KaTeX スマホ390px向けはみ出し防止 */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  margin: 0.5rem 0;
+  padding: 0.35rem 0.25rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.katex-display::-webkit-scrollbar {
+  display: none;
+}
+
+.katex-display > .katex {
+  font-size: 0.96em;
+  white-space: nowrap;
+}
+
+.katex {
+  font-size: 1.01em;
+}
+
+/* インライン数式は自然なインライン配置にしてスクロールバーを出さない */
+.math-text {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+.math-display-wrap {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding: 0.25rem 0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.math-display-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+.math-inline-wrap {
+  display: inline;
+  overflow: visible;
+}
